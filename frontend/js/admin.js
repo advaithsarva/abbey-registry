@@ -221,6 +221,105 @@ async function deleteArtwork(id, title) {
 
 
 // ----------------------------------------------------------------
+// Collect the artwork fields from the add-form for AI prompting
+// ----------------------------------------------------------------
+function collectArtworkFields(form) {
+  const sel = document.getElementById('artist-select');
+  const artistName = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text : '';
+  return {
+    title:              form.title.value.trim(),
+    artist_name:        artistName,
+    medium:             form.medium.value.trim(),
+    dimensions:         form.dimensions.value.trim(),
+    date_created:       form.date_created.value.trim(),
+    acquisition_method: form.acquisition_method.value,
+    donor:              form.donor.value.trim(),
+    current_location:   form.current_location.value.trim(),
+  };
+}
+
+
+// ----------------------------------------------------------------
+// AI description flow — "Generate with AI" button
+// ----------------------------------------------------------------
+function setupAIGenerate(form) {
+  const estimateBtn  = document.getElementById('ai-estimate-btn');
+  const estimatePanel = document.getElementById('ai-estimate-panel');
+  const confirmBtn   = document.getElementById('ai-confirm-btn');
+  const cancelBtn    = document.getElementById('ai-cancel-btn');
+  const generatingEl = document.getElementById('ai-generating');
+
+  if (!estimateBtn) return;
+
+  function hidePanel() {
+    estimatePanel.style.display = 'none';
+    generatingEl.style.display  = 'none';
+    estimateBtn.disabled        = false;
+  }
+
+  estimateBtn.addEventListener('click', async function() {
+    const artwork = collectArtworkFields(form);
+    if (!artwork.title) {
+      showToast('Enter a title first.', 'error');
+      return;
+    }
+
+    estimateBtn.disabled        = true;
+    estimatePanel.style.display = 'none';
+    generatingEl.style.display  = 'none';
+
+    try {
+      const res    = await fetch('http://localhost:3000/api/ai/count-tokens', {
+        method:  'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
+        body:    JSON.stringify(artwork),
+      });
+      const result = await res.json();
+      if (!result.success) throw new Error(result.error);
+
+      document.getElementById('ai-est-model').textContent  = result.model;
+      document.getElementById('ai-est-input').textContent  = result.input_tokens.toLocaleString();
+      document.getElementById('ai-est-output').textContent = result.max_output_tokens.toLocaleString() + ' (max)';
+      document.getElementById('ai-est-cost').textContent   = '$' + result.estimated_cost_usd.toFixed(6);
+
+      estimatePanel.style.display = 'block';
+      estimateBtn.disabled        = false;
+    } catch (err) {
+      showToast(err.message || 'Could not estimate tokens.', 'error');
+      estimateBtn.disabled = false;
+    }
+  });
+
+  confirmBtn.addEventListener('click', async function() {
+    const artwork = collectArtworkFields(form);
+    estimatePanel.style.display = 'none';
+    generatingEl.style.display  = 'block';
+    confirmBtn.disabled         = true;
+
+    try {
+      const res    = await fetch('http://localhost:3000/api/ai/generate-description', {
+        method:  'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
+        body:    JSON.stringify(artwork),
+      });
+      const result = await res.json();
+      if (!result.success) throw new Error(result.error);
+
+      form.description.value = result.description;
+      showToast('Description generated ✓');
+    } catch (err) {
+      showToast(err.message || 'Generation failed.', 'error');
+    } finally {
+      hidePanel();
+      confirmBtn.disabled = false;
+    }
+  });
+
+  cancelBtn.addEventListener('click', hidePanel);
+}
+
+
+// ----------------------------------------------------------------
 // Add artwork form — reads all the fields and sends to the server
 // ----------------------------------------------------------------
 function setupAddForm() {
@@ -228,6 +327,7 @@ function setupAddForm() {
   if (!form) return;
 
   loadArtistDropdown();
+  setupAIGenerate(form);
 
   form.addEventListener('submit', async function(e) {
     e.preventDefault();

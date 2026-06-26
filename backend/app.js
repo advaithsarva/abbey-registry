@@ -31,12 +31,14 @@ const searchRoutes     = require('./routes/searchRoutes');
 const artistRoutes     = require('./routes/artistRoutes');
 const authRoutes       = require('./routes/authRoutes');
 const exhibitionRoutes = require('./routes/exhibitionRoutes');
+const aiRoutes         = require('./routes/aiRoutes');
 
 app.use('/api/artworks',    artworkRoutes);
 app.use('/api/search',      searchRoutes);
 app.use('/api/artists',     artistRoutes);
 app.use('/api/auth',        authRoutes);
 app.use('/api/exhibitions', exhibitionRoutes);
+app.use('/api/ai',          aiRoutes);
 
 // ---- Start ----
 const PORT = process.env.PORT || 3000;

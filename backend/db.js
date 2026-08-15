@@ -155,7 +155,7 @@ if (artistCount === 0) {
     db.exec('ROLLBACK');
     throw err;
   }
-  console.log('✅ Database seeded with sample data');
+  console.log('Database seeded with sample data');
 }
 
 // ---- Seed exhibitions on first run ----
@@ -196,24 +196,30 @@ if (exCount === 0) {
     db.exec('ROLLBACK');
     throw err;
   }
-  console.log('✅ Exhibitions seeded');
+  console.log('Exhibitions seeded');
 }
 
-console.log('✅ SQLite connected →', dbPath);
+console.log('SQLite connected:', dbPath);
 
 // ---- mysql2-compatible wrapper ----
 // helper.js calls db.query(sql, params) and expects [rows] or [{insertId}].
 // This wrapper makes node:sqlite look exactly like mysql2's pool.
+
+// Normalising the params here fixes every caller at once — see
+// sqlite-bind.js for why it is needed.
+const { toSqliteValue } = require('./sqlite-bind');
+
 const pool = {
   query(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
+        const bound   = params.map(toSqliteValue);
         const stmt    = db.prepare(sql);
         const trimmed = sql.trim().toUpperCase();
         if (trimmed.startsWith('SELECT') || trimmed.startsWith('WITH')) {
-          resolve([stmt.all(...params)]);
+          resolve([stmt.all(...bound)]);
         } else {
-          const info = stmt.run(...params);
+          const info = stmt.run(...bound);
           resolve([{ insertId: Number(info.lastInsertRowid), affectedRows: info.changes }]);
         }
       } catch (err) {

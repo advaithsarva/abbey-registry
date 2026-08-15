@@ -16,13 +16,11 @@
 // Cache the artwork list so updateStats can see it
 let artworks = [];
 
-// Read the admin token from localStorage — set by login.html
-const TOKEN = localStorage.getItem('abbey_admin_token');
-
 // Run everything once the page has loaded
-document.addEventListener('DOMContentLoaded', function() {
-  // If there is no token, this user is not logged in — send them to login
-  if (!TOKEN) {
+document.addEventListener('DOMContentLoaded', async function() {
+  // The session lives in an HttpOnly cookie, so this page cannot read it
+  // directly — ask the server instead.
+  if (!(await isLoggedIn())) {
     window.location.href = 'login.html';
     return;
   }
@@ -34,25 +32,41 @@ document.addEventListener('DOMContentLoaded', function() {
   setupLogout();
 });
 
-
-// ----------------------------------------------------------------
-// Helper: build the Authorization header for every write request
-// ----------------------------------------------------------------
-function authHeader() {
-  // All POST / PATCH / DELETE requests must include this header
-  return { 'Authorization': 'Bearer ' + TOKEN };
+async function isLoggedIn() {
+  try {
+    const r = await fetch('/api/auth/me');
+    const d = await r.json();
+    return Boolean(d.data && d.data.authenticated);
+  } catch {
+    return false;
+  }
 }
 
 
 // ----------------------------------------------------------------
-// Logout — clear the stored token and go to login page
+// Helper: kept so every write request still has one place to change.
+// The session cookie is attached automatically by the browser on
+// same-origin requests, so there is no header to build any more.
+// ----------------------------------------------------------------
+function authHeader() {
+  return {};
+}
+
+// Session expired or was cleared — bounce back to the login page.
+function toLogin() {
+  window.location.href = 'login.html';
+}
+
+
+// ----------------------------------------------------------------
+// Logout — clear the session cookie and go to login page
 // ----------------------------------------------------------------
 function setupLogout() {
   const btn = document.getElementById('logout-btn');
   if (!btn) return;
 
-  btn.addEventListener('click', function() {
-    localStorage.removeItem('abbey_admin_token');
+  btn.addEventListener('click', async function() {
+    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
     window.location.href = 'login.html';
   });
 }
@@ -64,7 +78,7 @@ function setupLogout() {
 async function loadAll() {
   try {
     // Fetch every artwork (published and draft) for the admin view
-    const response = await fetch('http://localhost:3000/api/artworks');
+    const response = await fetch('/api/artworks');
     const result   = await response.json();
     artworks       = result.data;
 
@@ -165,7 +179,7 @@ function renderTable(list) {
 // ----------------------------------------------------------------
 async function togglePublish(id, isPublished) {
   try {
-    const response = await fetch('http://localhost:3000/api/artworks/' + id + '/publish', {
+    const response = await fetch('/api/artworks/' + id + '/publish', {
       method:  'PATCH',
       headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
       body:    JSON.stringify({ is_published: isPublished })
@@ -173,8 +187,7 @@ async function togglePublish(id, isPublished) {
 
     // If the token expired or was rejected, send to login
     if (response.status === 401) {
-      localStorage.removeItem('abbey_admin_token');
-      window.location.href = 'login.html';
+      toLogin();
       return;
     }
 
@@ -197,14 +210,13 @@ async function deleteArtwork(id, title) {
   if (!confirm('Delete "' + title + '"? This cannot be undone.')) return;
 
   try {
-    const response = await fetch('http://localhost:3000/api/artworks/' + id, {
+    const response = await fetch('/api/artworks/' + id, {
       method:  'DELETE',
       headers: authHeader()
     });
 
     if (response.status === 401) {
-      localStorage.removeItem('abbey_admin_token');
-      window.location.href = 'login.html';
+      toLogin();
       return;
     }
 
@@ -257,15 +269,14 @@ function setupAddForm() {
       };
 
       // Create the artwork record — requires admin token
-      const createResponse = await fetch('http://localhost:3000/api/artworks', {
+      const createResponse = await fetch('/api/artworks', {
         method:  'POST',
         headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
         body:    JSON.stringify(data)
       });
 
       if (createResponse.status === 401) {
-        localStorage.removeItem('abbey_admin_token');
-        window.location.href = 'login.html';
+        toLogin();
         return;
       }
 
@@ -281,7 +292,7 @@ function setupAddForm() {
         formData.append('image',      imageFile);
         formData.append('is_primary', true);
 
-        const imgResponse = await fetch('http://localhost:3000/api/artworks/' + newId + '/image', {
+        const imgResponse = await fetch('/api/artworks/' + newId + '/image', {
           method:  'POST',
           headers: authHeader(),   // no Content-Type — multipart is set automatically
           body:    formData
@@ -313,7 +324,7 @@ async function loadArtistDropdown() {
   if (!sel) return;
 
   try {
-    const response = await fetch('http://localhost:3000/api/artists');
+    const response = await fetch('/api/artists');
     const result   = await response.json();
     const artists  = result.data;
 
@@ -339,7 +350,7 @@ function setupArtistForm() {
     e.preventDefault();
 
     try {
-      const response = await fetch('http://localhost:3000/api/artists', {
+      const response = await fetch('/api/artists', {
         method:  'POST',
         headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
         body:    JSON.stringify({
@@ -350,8 +361,7 @@ function setupArtistForm() {
       });
 
       if (response.status === 401) {
-        localStorage.removeItem('abbey_admin_token');
-        window.location.href = 'login.html';
+        toLogin();
         return;
       }
 

@@ -10,19 +10,37 @@ npm install
 ```
 
 ### 2. Configure environment
-Copy `.env` and set your values:
+```bash
+cp .env.example .env
+```
+Then set your values:
 ```
 PORT=3000
+ADMIN_USER=admin
+ADMIN_PASS=your-password-here
+SESSION_SECRET=
 NLP_URL=http://localhost:5000
+```
+`ADMIN_USER` and `ADMIN_PASS` are **required** — there are no defaults. If
+either is unset the admin panel stays locked to everyone rather than falling
+open. Generate a session secret with:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 ### 3. Start the backend
 ```bash
-node backend/app.js
+npm start
 ```
 The SQLite database is created and seeded automatically on first run. Open `http://localhost:3000`.
 
-### 4. Python NLP service (optional)
+### 4. Run the tests
+```bash
+npm test
+```
+35 tests, no database file created — see [Tests](#tests).
+
+### 5. Python NLP service (optional)
 ```bash
 cd nlp
 pip install -r requirements.txt
@@ -58,21 +76,79 @@ Results below a minimum relevance threshold are discarded. Top 20 ranked results
 ### Fallback
 If the Python service is unavailable, the Node.js backend falls back to SQL `LIKE` keyword search automatically, ensuring search always works.
 
+## Authentication
+
+Signing in sets an HMAC-signed, `HttpOnly`, `SameSite=Strict` session cookie
+that expires after 8 hours. The signature proves the cookie is genuine, so
+there is no session store to run, and because the expiry sits inside the
+signed payload a client cannot extend its own session. Built on `node:crypto`
+alone — no `jsonwebtoken`, no `express-session`, no `cookie-parser`.
+
+Five failed logins from one IP lock that IP out for 15 minutes. Credentials
+are compared in constant time over SHA-256 digests, so neither the value nor
+its length leaks through response timing.
+
+| Method | URL | Auth | Description |
+|--------|-----|------|-------------|
+| POST | `/api/auth/login` | — | Body `{ username, password }`. Sets the session cookie |
+| POST | `/api/auth/logout` | — | Clears it |
+| GET | `/api/auth/me` | — | `{ authenticated: boolean }` |
+
 ## API Endpoints
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/artworks` | All artworks (admin) |
-| GET | `/api/artworks/published` | Published artworks only |
-| GET | `/api/artworks/:id` | Single artwork with full detail |
-| POST | `/api/artworks` | Create artwork |
-| PATCH | `/api/artworks/:id/publish` | Toggle publish status |
-| DELETE | `/api/artworks/:id` | Delete artwork |
-| POST | `/api/artworks/:id/image` | Upload artwork image |
-| GET | `/api/artists` | All artists |
-| GET | `/api/artists/with-artworks` | Artists with artwork count |
-| GET | `/api/artists/:id` | Single artist with their works |
-| POST | `/api/artists` | Create artist |
-| GET | `/api/exhibitions` | All exhibitions |
-| POST | `/api/exhibitions` | Create exhibition (admin) |
-| GET | `/api/search?q=...` | NLP / keyword search |
+The **Auth** column marks endpoints that require a session.
+
+| Method | URL | Auth | Description |
+|--------|-----|------|-------------|
+| GET | `/api/artworks` | required | All artworks, including unpublished (admin) |
+| GET | `/api/artworks/published` | — | Published artworks only |
+| GET | `/api/artworks/:id` | — | Single artwork (narrowed when anonymous) |
+| POST | `/api/artworks` | required | Create artwork |
+| PATCH | `/api/artworks/:id/publish` | required | Toggle publish status |
+| DELETE | `/api/artworks/:id` | required | Delete artwork |
+| POST | `/api/artworks/:id/image` | required | Upload artwork image |
+| GET | `/api/artists` | — | All artists |
+| GET | `/api/artists/with-artworks` | — | Artists with artwork count |
+| GET | `/api/artists/:id` | — | Single artist with their works |
+| POST | `/api/artists` | required | Create artist |
+| GET | `/api/exhibitions` | — | All exhibitions |
+| POST | `/api/exhibitions` | required | Create exhibition |
+| GET | `/api/search?q=...` | — | NLP / keyword search |
+
+`GET /api/artworks/:id` is public but narrowed for anonymous visitors: an
+unpublished artwork returns the same 404 as a missing one, and the internal
+records — `financial` and `provenance` — are stripped. What a piece is worth
+and who donated it stay behind the login.
+
+## Tests
+
+```bash
+npm test
+```
+
+35 tests, and **no database file is created**. `test/api.test.js` swaps
+`backend/db.js` out of `require.cache` for a fake that records the SQL it is
+handed and returns whatever rows the test asks for. Everything downstream —
+`helper.js`, the controllers, the routes, the Express app — is the real code,
+exercised over real HTTP on an ephemeral port.
+
+Uses the Node built-in test runner. No Jest, no supertest, no test
+dependencies at all.
+
+Coverage splits four ways: SQLite parameter binding (4), the SQL layer (12),
+the HTTP layer (4), and authentication and data exposure (15) — including
+that every protected endpoint 401s anonymously without reaching the database,
+that a tampered cookie expiry is rejected, that lockout triggers on the sixth
+failed login, and that unset credentials lock the panel rather than opening it.
+
+## Notes
+
+- All SQL uses parameterized queries; user input is never interpolated into a
+  query string.
+- Session cookies are only marked `Secure` when `NODE_ENV=production`, so set
+  that — and serve over HTTPS — when deploying.
+- Login throttling is in-process memory. Behind more than one process it needs
+  a shared store such as Redis.
+- Authentication is a single shared login, which suits one curator. Per-user
+  accounts with roles would mean a `users` table and real password hashing;
+  the boundary is isolated in `backend/auth.js` if you go there.

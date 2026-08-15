@@ -36,10 +36,15 @@ const upload = multer({
   limits: { fileSize: 15 * 1024 * 1024 }   // 15 MB max per image
 });
 
+// ---- Admin read route ----
+// This is the full list including UNPUBLISHED work, so it needs a login.
+// It used to be public, which meant anyone could read every unpublished
+// artwork in the collection.
+router.get('/', requireAuth, ctrl.getAll);   // GET  /api/artworks
+
 // ---- Public read routes (no login needed) ----
-router.get('/',          ctrl.getAll);       // GET  /api/artworks
 router.get('/published', ctrl.getPublished); // GET  /api/artworks/published
-router.get('/:id',       ctrl.getOne);       // GET  /api/artworks/123
+router.get('/:id',       ctrl.getOne);       // GET  /api/artworks/123 (narrowed when anonymous)
 
 // ---- Protected write routes (admin token required) ----
 router.post('/',             requireAuth, ctrl.create);  // POST   /api/artworks

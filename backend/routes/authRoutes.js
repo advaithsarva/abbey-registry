@@ -3,7 +3,8 @@ const express = require('express');
 const router  = express.Router();
 const ctrl    = require('../controllers/authController');
 
-// POST /api/auth/login  →  check credentials, return token
-router.post('/login', ctrl.login);
+router.post('/login',  ctrl.login);   // POST /api/auth/login  → sets session cookie
+router.post('/logout', ctrl.logout);  // POST /api/auth/logout → clears it
+router.get('/me',      ctrl.me);      // GET  /api/auth/me     → { authenticated }
 
 module.exports = router;

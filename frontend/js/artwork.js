@@ -32,7 +32,7 @@ async function loadArtwork(id) {
 
   try {
     // Fetch the full artwork record (includes images, location, condition, artist bio)
-    const response = await fetch('http://localhost:3000/api/artworks/' + id);
+    const response = await fetch('/api/artworks/' + id);
     const result   = await response.json();
     const art      = result.data;
 

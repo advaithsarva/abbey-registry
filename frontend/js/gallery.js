@@ -36,7 +36,7 @@ async function loadGallery(filter) {
   try {
     // Only fetch from the server once — after that use the cached array
     if (allArtworks.length === 0) {
-      const response = await fetch('http://localhost:3000/api/artworks/published');
+      const response = await fetch('/api/artworks/published');
       const result   = await response.json();
       allArtworks    = result.data;
     }
@@ -153,7 +153,7 @@ function setupSearch() {
 
     try {
       // Ask the server to search and return ranked results
-      const response = await fetch('http://localhost:3000/api/search?q=' + encodeURIComponent(query));
+      const response = await fetch('/api/search?q=' + encodeURIComponent(query));
       const result   = await response.json();
       renderCards(result.data);
     } catch (err) {
@@ -176,7 +176,7 @@ async function openModal(id) {
 
   try {
     // Fetch the full artwork record including images and location
-    const response = await fetch('http://localhost:3000/api/artworks/' + id);
+    const response = await fetch('/api/artworks/' + id);
     const result   = await response.json();
     const art      = result.data;
 

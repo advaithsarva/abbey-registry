@@ -1,36 +1,67 @@
 // ================================================================
 // authController.js — Admin Login
 // ================================================================
-// Checks the submitted username and password.
-// If correct, returns a session token the browser stores locally.
-// That token must be sent in the Authorization header for all
-// write operations (add/edit/delete artworks and artists).
+// Checks the submitted username and password. If they are correct,
+// sets a signed, HttpOnly session cookie that expires after 8 hours.
 //
-// Default credentials:
-//   Username: admin
-//   Password: stmartins2026
+// Credentials come from .env — there are deliberately no defaults:
 //
-// To change them, set ADMIN_USER and ADMIN_PASS in your .env file.
+//   ADMIN_USER=...
+//   ADMIN_PASS=...
+//
+// If either is unset the panel stays locked to everyone. A fallback
+// credential in the source of a public repo is the same as no login.
 // ================================================================
 
-const ADMIN_USER  = process.env.ADMIN_USER  || 'admin';
-const ADMIN_PASS  = process.env.ADMIN_PASS  || 'stmartins2026';
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'abbey-admin-token-2026';
+const auth = require('../auth');
 
 // POST /api/auth/login
 // Body: { username, password }
-// Returns: { success: true, token: "..." }
 function login(req, res) {
-  const { username, password } = req.body;
+  const ip = req.ip;
 
-  // Check credentials
-  if (username === ADMIN_USER && password === ADMIN_PASS) {
-    // Credentials are correct — return the session token
-    res.json({ success: true, token: ADMIN_TOKEN });
-  } else {
-    // Wrong username or password
-    res.status(401).json({ success: false, error: 'Invalid username or password.' });
+  const { locked, retryAfter } = auth.throttle(ip);
+  if (locked) {
+    return res.status(429).json({
+      success: false,
+      error:   `Too many failed attempts. Try again in ${Math.ceil(retryAfter / 60)} minutes.`
+    });
   }
+
+  const { username, password } = req.body || {};
+  if (!username || !password) {
+    return res.status(400).json({
+      success: false,
+      error:   'Please enter both username and password.'
+    });
+  }
+
+  if (!auth.credentialsMatch(username, password)) {
+    auth.recordFailure(ip);
+    // Deliberately vague: never reveal which half was wrong, or whether
+    // credentials are configured at all.
+    return res.status(401).json({
+      success: false,
+      error:   'Invalid username or password.'
+    });
+  }
+
+  auth.clearFailures(ip);
+  auth.startSession(res);
+  res.json({ success: true });
 }
 
-module.exports = { login };
+// POST /api/auth/logout
+function logout(req, res) {
+  auth.endSession(res);
+  res.json({ success: true });
+}
+
+// GET /api/auth/me
+// Lets the admin page decide whether to show the panel or bounce to
+// login, without having to guess from a failed request.
+function me(req, res) {
+  res.json({ success: true, data: { authenticated: Boolean(req.isAdmin) } });
+}
+
+module.exports = { login, logout, me };

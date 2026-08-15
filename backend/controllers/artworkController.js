@@ -32,6 +32,19 @@ const getOne = async (req, res) => {
   try {
     const data = await helper.getArtworkById(req.params.id);
     if (!data) return res.status(404).json({ success: false, error: 'Not found' });
+
+    // Public, but narrowed for anonymous visitors: an unpublished artwork
+    // looks like it does not exist, and the internal records (what it is
+    // worth, who donated it) are stripped. These used to be served to
+    // anyone who opened an artwork page.
+    if (!req.isAdmin) {
+      if (!data.is_published) {
+        return res.status(404).json({ success: false, error: 'Not found' });
+      }
+      delete data.financial;
+      delete data.provenance;
+    }
+
     res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

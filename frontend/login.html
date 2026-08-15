@@ -177,8 +177,9 @@
       btn.disabled    = true;
 
       try {
-        // Send credentials to the backend
-        const response = await fetch('http://localhost:3000/api/auth/login', {
+        // Send credentials to the backend. On success the server sets an
+        // HttpOnly session cookie — there is no token for this page to hold.
+        const response = await fetch('/api/auth/login', {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({ username, password })
@@ -186,9 +187,6 @@
         const result = await response.json();
 
         if (result.success) {
-          // Save the token to localStorage so admin.js can use it
-          localStorage.setItem('abbey_admin_token', result.token);
-          // Go to the admin dashboard
           window.location.href = 'admin.html';
         } else {
           errorBox.textContent  = result.error || 'Login failed.';
@@ -209,10 +207,11 @@
       if (e.key === 'Enter') doLogin();
     });
 
-    // If already logged in, skip straight to admin
-    if (localStorage.getItem('abbey_admin_token')) {
-      window.location.href = 'admin.html';
-    }
+    // If a valid session cookie is already present, skip straight to admin
+    fetch('/api/auth/me')
+      .then(r => r.json())
+      .then(d => { if (d.data && d.data.authenticated) window.location.href = 'admin.html'; })
+      .catch(() => {});
   </script>
 </body>
 </html>

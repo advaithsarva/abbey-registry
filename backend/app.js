@@ -1,25 +1,38 @@
 // ================================================================
 // app.js  —  Main Server
 // ================================================================
-// This is the entry point. Run with:  node backend/app.js
+// This is the entry point. Run with:  npm start
 // It starts Express, loads routes, and serves the frontend.
 // ================================================================
 
 const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
+const fs      = require('fs');
 require('dotenv').config();
 
 const app = express();
+
+// Trust the reverse proxy's X-Forwarded-For so login throttling keys on the
+// real client IP rather than the proxy's.
+app.set('trust proxy', 1);
 
 // ---- Middleware (runs on every request) ----
 app.use(cors());                                // allow browser requests
 app.use(express.json());                        // parse JSON body
 app.use(express.urlencoded({ extended: true })); // parse form data
 
+// Sets req.isAdmin on every request. Blocks nothing on its own — the routes
+// decide what to do with it.
+const { attachAuth } = require('./auth');
+app.use(attachAuth);
+
 // ---- Serve uploaded images as static files ----
 // e.g.  /uploads/my-image.jpg  → serves the file from /uploads/
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// multer writes here but will not create the folder itself.
+const UPLOAD_DIR = path.join(__dirname, '../uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+app.use('/uploads', express.static(UPLOAD_DIR));
 
 // ---- Serve the entire frontend folder ----
 // e.g.  /gallery.html  → serves frontend/gallery.html
@@ -39,7 +52,13 @@ app.use('/api/auth',        authRoutes);
 app.use('/api/exhibitions', exhibitionRoutes);
 
 // ---- Start ----
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`🚀  Server → http://localhost:${PORT}`);
-});
+// Only listen when run directly. When required — by the tests — just hand
+// back the app so the caller can bind its own port.
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

@@ -9,7 +9,7 @@
 //   - Navbar: scroll effect, mobile menu, search widget
 // ================================================================
 
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 
 // ================================================================

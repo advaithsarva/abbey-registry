@@ -59,7 +59,7 @@ async function doSearch() {
 
   try {
     // Ask the backend to search by keyword/NLP and return ranked artworks
-    const response = await fetch('http://localhost:3000/api/search?q=' + encodeURIComponent(query));
+    const response = await fetch('/api/search?q=' + encodeURIComponent(query));
     const result   = await response.json();
 
     // result has: { data: [...artworks], source: 'nlp'|'keyword', query: '...' }

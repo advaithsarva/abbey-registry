@@ -1,5 +1,31 @@
 # Saint Martin's Abbey — Artwork Registry
 
+A full-stack collection management system for a monastery art registry. It
+tracks artworks with complete records — artist, provenance, financial value,
+condition reports, images, current location and publishing status — across a
+public gallery, artist profiles, exhibitions, an NLP-backed search and a
+staff-only admin panel.
+
+**17 REST endpoints · 9-table normalised schema · 35 tests**
+
+Every artwork carries an `is_published` flag. It is the single boundary between
+what the public sees and what only staff see, and every read path is designed
+around it. `provenance` (donor names, acquisition method) and `financial`
+(appraised value, purchase cost) are the sensitive tables — a donor's identity
+and what a piece is worth are exactly what a museum does not publish, so they
+are stripped from responses to anonymous callers.
+
+Unpublished artworks return **404 rather than 403**, because a 403 confirms the
+record exists and would let someone enumerate ids to count the collection's
+unreleased holdings.
+
+Search runs through a Python Flask service ranking with BM25 and fuzzy
+matching. If that service is offline, search falls back to SQL keyword matching
+automatically, so it always works.
+
+**Stack:** Node.js · Express · SQLite (`node:sqlite`) · vanilla HTML/CSS/JS ·
+Python Flask + BM25/RapidFuzz · `node:test`
+
 ![Architecture Diagram](architecture.png)
 
 ## Setup

@@ -1,5 +1,7 @@
 
 
+import os
+
 from flask       import Flask, request, jsonify
 from flask_cors  import CORS          # allows Node.js to call this
 from search      import search_artworks  # our search logic
@@ -10,7 +12,13 @@ load_dotenv('../.env')
 
 # Create the Flask app
 app = Flask(__name__)
-CORS(app)   # allows cross-origin requests (from Node.js or the browser)
+
+# Only the Node backend and the page it serves need to call this. CORS(app)
+# with no arguments allows every origin on the internet to read the endpoint,
+# which is a wider door than this service has any use for.
+CORS(app, origins=os.environ.get(
+    'NLP_ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000'
+).split(','))
 
 
 @app.route('/search', methods=['GET'])
@@ -60,9 +68,17 @@ def health():
 # START THE SERVER
 
 if __name__ == '__main__':
+    # debug=True serves the Werkzeug debugger, which is an interactive Python
+    # console over HTTP. Paired with host='0.0.0.0' that console was reachable
+    # from anywhere on the network, while the banner below claimed localhost.
+    # Both are now off unless someone sets them deliberately.
+    host  = os.environ.get('HOST', '127.0.0.1')
+    port  = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_DEBUG') == '1'
+
     print('='*50)
     print('  Abbey NLP Search Service')
-    print('  Running on http://localhost:5000')
+    print(f'  Running on http://{host}:{port}')
     print('  Press CTRL+C to stop')
     print('='*50)
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host=host, port=port, debug=debug)

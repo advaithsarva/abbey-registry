@@ -71,7 +71,7 @@ function renderArtists() {
     sorted.forEach(function(artist) {
       // Show the artwork image, or a grey placeholder if there is none
       const imageHTML = artist.sample_image
-        ? `<img src="${artist.sample_image}" alt="${artist.name}" loading="lazy">`
+        ? `<img src="${escUrl(artist.sample_image)}" alt="${esc(artist.name)}" loading="lazy">`
         : `<div class="artist-no-img">👤</div>`;
 
       // Build the caption: "Seattle, WA · 3 works"
@@ -83,8 +83,8 @@ function renderArtists() {
           <div class="artist-card-img">
             ${imageHTML}
             <div class="artist-card-overlay">
-              <div class="artist-card-name">${artist.name}</div>
-              <div class="artist-card-meta">${caption}</div>
+              <div class="artist-card-name">${esc(artist.name)}</div>
+              <div class="artist-card-meta">${esc(caption)}</div>
             </div>
           </div>
         </div>`;
@@ -98,7 +98,7 @@ function renderArtists() {
     sorted.forEach(function(artist) {
       // Circular thumbnail on the left
       const thumbHTML = artist.sample_image
-        ? `<img src="${artist.sample_image}" alt="${artist.name}">`
+        ? `<img src="${escUrl(artist.sample_image)}" alt="${esc(artist.name)}">`
         : `<span>👤</span>`;
 
       // Cut long bios short so rows stay a consistent height
@@ -112,9 +112,9 @@ function renderArtists() {
         <div class="artist-row" onclick="openArtistModal(${artist.artist_id})">
           <div class="artist-row-thumb">${thumbHTML}</div>
           <div class="artist-row-info">
-            <div class="artist-row-name">${artist.name}</div>
-            ${artist.location ? `<div class="artist-row-loc">${artist.location}</div>` : ''}
-            ${bioPreview      ? `<div class="artist-row-bio">${bioPreview}</div>`       : ''}
+            <div class="artist-row-name">${esc(artist.name)}</div>
+            ${artist.location ? `<div class="artist-row-loc">${esc(artist.location)}</div>` : ''}
+            ${bioPreview      ? `<div class="artist-row-bio">${esc(bioPreview)}</div>`       : ''}
           </div>
           <div class="artist-row-count">
             <div class="count-num">${workCount}</div>
@@ -207,7 +207,7 @@ async function openArtistModal(artistId) {
     // Use the first artwork image as the artist portrait (no official portrait field yet)
     const hasPortrait = artist.artworks && artist.artworks[0] && artist.artworks[0].primary_image;
     const portraitHTML = hasPortrait
-      ? `<img src="${artist.artworks[0].primary_image}" alt="${artist.name}">`
+      ? `<img src="${escUrl(artist.artworks[0].primary_image)}" alt="${esc(artist.name)}">`
       : '👤';
 
     // Build artwork thumbnails if the artist has published works
@@ -218,14 +218,14 @@ async function openArtistModal(artistId) {
       let thumbsHTML = '';
       artist.artworks.forEach(function(work) {
         const imgHTML = work.primary_image
-          ? `<img src="${work.primary_image}" alt="${work.title}" loading="lazy">`
+          ? `<img src="${escUrl(work.primary_image)}" alt="${esc(work.title)}" loading="lazy">`
           : `<div class="artist-work-placeholder">🖼️</div>`;
 
         thumbsHTML += `
           <a class="artist-work-card" href="artwork.html?id=${work.artwork_id}">
             <div class="artist-work-img">${imgHTML}</div>
-            <div class="artist-work-title">${work.title}</div>
-            <div class="artist-work-meta">${work.medium || ''}</div>
+            <div class="artist-work-title">${esc(work.title)}</div>
+            <div class="artist-work-meta">${esc(work.medium || '')}</div>
           </a>`;
       });
 
@@ -244,11 +244,11 @@ async function openArtistModal(artistId) {
       <div class="artist-modal-header">
         <div class="artist-modal-portrait">${portraitHTML}</div>
         <div class="artist-modal-meta">
-          ${artist.location ? `<p class="label" style="margin-bottom:.4rem">${artist.location}</p>` : ''}
+          ${artist.location ? `<p class="label" style="margin-bottom:.4rem">${esc(artist.location)}</p>` : ''}
           <h2 style="font-size:1.65rem;font-weight:600;letter-spacing:-.02em;
-                     line-height:1.2;margin-bottom:.7rem">${artist.name}</h2>
+                     line-height:1.2;margin-bottom:.7rem">${esc(artist.name)}</h2>
           ${artist.bio
-            ? `<p style="color:var(--muted);line-height:1.8;font-size:.93rem">${artist.bio}</p>`
+            ? `<p style="color:var(--muted);line-height:1.8;font-size:.93rem">${esc(artist.bio)}</p>`
             : ''}
         </div>
       </div>

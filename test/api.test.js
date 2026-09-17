@@ -478,3 +478,67 @@ describe('HTTP API', () => {
     });
   });
 });
+
+// ================================================================
+// Frontend escaping
+// ================================================================
+// esc() and escUrl() live in frontend/js/api.js, which is a plain script
+// loaded by every page rather than a module. Evaluating the file here in a
+// throwaway scope is enough to get at them without adding a build step or a
+// DOM library: every list and detail view in the frontend interpolates
+// database text into innerHTML, so these two functions are the only thing
+// standing between a hostile artwork title and every visitor's browser.
+
+describe('frontend escaping', () => {
+  const src = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../frontend/js/api.js'), 'utf8');
+  // The file ends in navbar code that touches document/window; take only the
+  // two helpers, which sit at the top above any DOM access.
+  const helpers = src.slice(0, src.indexOf('// ============', src.indexOf('function escUrl')));
+  const { esc, escUrl } = new Function(`${helpers}; return { esc, escUrl };`)();
+
+  test('esc neutralises the five HTML-significant characters', () => {
+    assert.equal(esc('"><img src=x onerror=alert(1)>'),
+                 '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;');
+    assert.equal(esc("O'Keeffe & Sons"), 'O&#39;Keeffe &amp; Sons');
+  });
+
+  test('esc renders null and undefined as empty, not as the word', () => {
+    assert.equal(esc(null), '');
+    assert.equal(esc(undefined), '');
+    assert.equal(esc(0), '0');           // a real value, not falsy-blanked
+  });
+
+  test('escUrl keeps the URLs the app actually stores', () => {
+    assert.equal(escUrl('/uploads/1699-ab12.jpg'), '/uploads/1699-ab12.jpg');
+    assert.equal(escUrl('https://cdn.example.org/a.png'), 'https://cdn.example.org/a.png');
+  });
+
+  test('escUrl drops script URLs, which escaping alone would not stop', () => {
+    // Nothing in `javascript:alert(1)` is an HTML-significant character, so
+    // esc() would pass it through unchanged and into an href.
+    assert.equal(escUrl('javascript:alert(1)'), '');
+    assert.equal(escUrl('data:text/html,<script>alert(1)</script>'), '');
+  });
+
+  test('escUrl drops quotes, for the URL that lands in an inline handler', () => {
+    // artwork.js interpolates an image URL into onclick="switchImage('...')".
+    // The HTML parser decodes entities before the JS is parsed, so esc()'s
+    // &#39; would turn back into a quote and close the string.
+    assert.equal(escUrl("https://x/a.png'+alert(1)+'"), '');
+    assert.equal(escUrl('a.jpg" onerror=alert(1)'), '');
+  });
+
+  test('a title bound for an inline handler survives both parsers', () => {
+    // admin.js renders onclick="deleteArtwork(id, ${esc(JSON.stringify(t))})".
+    // JSON.stringify escapes for JS, esc escapes for the attribute; after the
+    // HTML parser decodes the entities, JS must still see one string.
+    const hostile = 'Sunrise" onmouseover="alert(1)';
+    const attr = esc(JSON.stringify(hostile));
+    assert.ok(!attr.includes('"'), 'no raw quote may reach the attribute');
+    const decoded = attr.replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+                        .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+                        .replace(/&amp;/g, '&');
+    assert.equal(JSON.parse(decoded), hostile);
+  });
+});

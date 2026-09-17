@@ -18,7 +18,14 @@ const app = express();
 app.set('trust proxy', 1);
 
 // ---- Middleware (runs on every request) ----
-app.use(cors());                                // allow browser requests
+// The frontend is served by this same process, so same-origin requests need
+// no CORS at all. cors() with no options answered every origin on the
+// internet; ALLOWED_ORIGINS names the ones that actually need cross-origin
+// access (the Flask NLP service in development, a separate frontend host if
+// one is ever deployed). No credentials, so a cookie never rides along.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors({ origin: ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS : false }));
 app.use(express.json());                        // parse JSON body
 app.use(express.urlencoded({ extended: true })); // parse form data
 

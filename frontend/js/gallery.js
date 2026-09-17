@@ -81,13 +81,13 @@ function renderCards(artworks) {
     // Show the artwork image or a placeholder icon
     // onerror hides the broken img and shows the emoji fallback instead
     const imgHTML = art.primary_image
-      ? `<img src="${art.primary_image}" alt="${art.title}" loading="lazy"
+      ? `<img src="${escUrl(art.primary_image)}" alt="${esc(art.title)}" loading="lazy"
               onerror="this.style.display='none';this.parentElement.innerHTML='<span style=\\'opacity:.2;font-size:3rem\\'>🖼️</span>'">`
       : `<span style="opacity:.2;font-size:3rem">🖼️</span>`;
 
     // Add a status pill (On Display / In Storage / On Loan)
     const pillHTML = art.status
-      ? `<div class="mt-1"><span class="pill ${pillClass(art.status)}">${art.status}</span></div>`
+      ? `<div class="mt-1"><span class="pill ${pillClass(art.status)}">${esc(art.status)}</span></div>`
       : '';
 
     grid.innerHTML += `
@@ -95,9 +95,9 @@ function renderCards(artworks) {
            style="animation-delay: ${i * 0.07}s">
         <div class="card-image">${imgHTML}</div>
         <div class="card-body">
-          <div class="card-tag">${art.medium || 'Artwork'}</div>
-          <div class="card-title">${art.title}</div>
-          <div class="card-sub">${art.artist_name || '—'} · ${art.date_created || ''}</div>
+          <div class="card-tag">${esc(art.medium || 'Artwork')}</div>
+          <div class="card-title">${esc(art.title)}</div>
+          <div class="card-sub">${esc(art.artist_name || '—')} · ${esc(art.date_created || '')}</div>
           ${pillHTML}
         </div>
       </div>`;
@@ -191,7 +191,7 @@ async function openModal(id) {
 
     // Build the image or a placeholder box
     const imageHTML = img
-      ? `<img src="${img.image_url}" alt="${art.title}" style="width:100%;border:1px solid rgba(184,150,90,.15)">`
+      ? `<img src="${escUrl(img.image_url)}" alt="${esc(art.title)}" style="width:100%;border:1px solid rgba(184,150,90,.15)">`
       : `<div style="background:var(--cream);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;font-size:5rem;opacity:.2">🖼️</div>`;
 
     // Current location if we have one
@@ -202,9 +202,9 @@ async function openModal(id) {
       <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:2.5rem;align-items:start">
         <div>${imageHTML}</div>
         <div>
-          <div class="label">${art.accession_number}</div>
-          <h2 style="font-family:var(--font-display);font-size:1.9rem;font-weight:400;margin:.5rem 0 .3rem">${art.title}</h2>
-          <p style="color:var(--gold);font-family:var(--font-ui);font-size:.85rem">${art.artist_name || ''}</p>
+          <div class="label">${esc(art.accession_number)}</div>
+          <h2 style="font-family:var(--font-display);font-size:1.9rem;font-weight:400;margin:.5rem 0 .3rem">${esc(art.title)}</h2>
+          <p style="color:var(--gold);font-family:var(--font-ui);font-size:.85rem">${esc(art.artist_name || '')}</p>
           <div class="divider"></div>
           <dl style="display:grid;grid-template-columns:1fr 1fr;gap:1rem 2rem;margin:1.5rem 0">
             ${dRow('Medium',     art.medium)}
@@ -212,7 +212,7 @@ async function openModal(id) {
             ${dRow('Dimensions', art.dimensions)}
             ${dRow('Location',   locationVal)}
           </dl>
-          ${art.description ? `<p style="color:var(--body-text);line-height:1.9">${art.description}</p>` : ''}
+          ${art.description ? `<p style="color:var(--body-text);line-height:1.9">${esc(art.description)}</p>` : ''}
           <div style="margin-top:1.5rem">
             <a href="artwork.html?id=${art.artwork_id}" class="btn btn-gold btn-sm">View Full Detail →</a>
           </div>
@@ -256,7 +256,7 @@ function dRow(label, val) {
   if (!val) return '';
   return `<div>
     <dt style="font-family:var(--font-ui);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem">${label}</dt>
-    <dd>${val}</dd>
+    <dd>${esc(val)}</dd>
   </div>`;
 }
 

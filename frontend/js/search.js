@@ -110,7 +110,7 @@ function renderResults(data, source, query) {
   data.forEach(function(art, i) {
     // Show the image or a placeholder icon
     const imgHTML = art.primary_image
-      ? `<img src="${art.primary_image}" alt="${art.title}" loading="lazy">`
+      ? `<img src="${escUrl(art.primary_image)}" alt="${esc(art.title)}" loading="lazy">`
       : `<span style="opacity:.2">🖼️</span>`;
 
     // Show the relevance score if the backend sent one
@@ -124,9 +124,9 @@ function renderResults(data, source, query) {
         <div class="card-image">${imgHTML}</div>
         <div class="card-body">
           ${scoreHTML}
-          <div class="card-tag">${art.medium || 'Artwork'}</div>
-          <div class="card-title">${art.title}</div>
-          <div class="card-sub">${art.artist_name || ''} · ${art.date_created || ''}</div>
+          <div class="card-tag">${esc(art.medium || 'Artwork')}</div>
+          <div class="card-title">${esc(art.title)}</div>
+          <div class="card-sub">${esc(art.artist_name || '')} · ${esc(art.date_created || '')}</div>
         </div>
       </div>`;
   });

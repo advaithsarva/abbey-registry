@@ -133,7 +133,7 @@ function renderTable(list) {
 
   list.forEach(function(art) {
     const statusPill = art.status
-      ? `<span class="pill ${pillClass(art.status)}">${art.status}</span>`
+      ? `<span class="pill ${pillClass(art.status)}">${esc(art.status)}</span>`
       : '<span class="pill pill-muted">—</span>';
 
     const publishedLabel = art.is_published ? 'Live' : 'Draft';
@@ -142,13 +142,13 @@ function renderTable(list) {
     tbody.innerHTML += `
       <tr>
         <td style="font-family:var(--font-ui);font-size:.75rem;color:var(--muted)">
-          ${art.accession_number}
+          ${esc(art.accession_number)}
         </td>
         <td>
-          <div style="font-style:italic;font-size:1rem">${art.title}</div>
-          <div style="font-family:var(--font-ui);font-size:.7rem;color:var(--gold)">${art.artist_name || '—'}</div>
+          <div style="font-style:italic;font-size:1rem">${esc(art.title)}</div>
+          <div style="font-family:var(--font-ui);font-size:.7rem;color:var(--gold)">${esc(art.artist_name || '—')}</div>
         </td>
-        <td style="font-family:var(--font-ui);font-size:.78rem">${art.medium || '—'}</td>
+        <td style="font-family:var(--font-ui);font-size:.78rem">${esc(art.medium || '—')}</td>
         <td>${statusPill}</td>
         <td>
           <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
@@ -164,7 +164,7 @@ function renderTable(list) {
           <div style="display:flex;gap:.4rem">
             <a href="artwork.html?id=${art.artwork_id}" class="btn btn-outline btn-sm" target="_blank">View</a>
             <button class="btn btn-danger btn-sm"
-                    onclick="deleteArtwork(${art.artwork_id}, '${art.title.replace(/'/g, "\\'")}')">
+                    onclick="deleteArtwork(${art.artwork_id}, ${esc(JSON.stringify(art.title))})">
               Delete
             </button>
           </div>
@@ -330,7 +330,7 @@ async function loadArtistDropdown() {
 
     sel.innerHTML = '<option value="">— Select Artist —</option>';
     artists.forEach(function(a) {
-      sel.innerHTML += `<option value="${a.artist_id}">${a.name}</option>`;
+      sel.innerHTML += `<option value="${a.artist_id}">${esc(a.name)}</option>`;
     });
 
   } catch (err) {

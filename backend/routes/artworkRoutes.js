@@ -10,20 +10,36 @@ const express      = require('express');
 const router       = express.Router();
 const multer       = require('multer');
 const path         = require('path');
+const crypto       = require('node:crypto');
 const db           = require('../db');
 const ctrl         = require('../controllers/artworkController');
 const requireAuth  = require('../middleware/auth');
 
 // ---- Image upload setup ----
+// The only three types this accepts, and the extension each one gets on disk.
+// The extension comes from this table, never from the upload -- the client
+// picks the mimetype header too, but at least a lie here can only produce a
+// .jpg holding something that is not a JPEG, not a .js the server will run.
+const IMAGE_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png':  '.png',
+  'image/webp': '.webp'
+};
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, '../../uploads')),
-  filename:    (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/\s+/g, '-'))
+  // The name is generated, not derived from the upload. The old version was
+  // `Date.now() + '-' + file.originalname`, and originalname is whatever the
+  // client sends: the timestamp prefix absorbed one `../`, so a name with
+  // three of them escaped the uploads folder and could overwrite a backend
+  // .js file, which the server then runs on its next restart.
+  filename: (req, file, cb) =>
+    cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${IMAGE_TYPES[file.mimetype]}`)
 });
 
 // Only accept JPEG, PNG, and WebP images; reject anything else before it hits disk
 function imageFilter(req, file, cb) {
-  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-  if (allowed.includes(file.mimetype)) {
+  if (IMAGE_TYPES[file.mimetype]) {
     cb(null, true);
   } else {
     cb(new Error('Only JPEG, PNG, and WebP images are allowed.'));

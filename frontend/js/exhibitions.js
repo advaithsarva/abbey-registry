@@ -44,14 +44,14 @@ function render(exhibitions, list) {
     return `
       <div class="ex-item${isPast ? ' past' : ''}">
         <div class="ex-vis">
-          ${ex.icon || '🖼️'}
+          ${esc(ex.icon || '🖼️')}
           <div class="badge"><span class="pill ${pillClass}">${pillLabel}</span></div>
         </div>
         <div class="ex-inf">
-          ${ex.subtitle ? `<p class="label">${ex.subtitle}</p>` : ''}
-          <h2>${ex.title}</h2>
-          ${dateLine ? `<p class="ex-dates">${dateLine}</p>` : ''}
-          ${ex.description ? `<p>${ex.description}</p>` : ''}
+          ${ex.subtitle ? `<p class="label">${esc(ex.subtitle)}</p>` : ''}
+          <h2>${esc(ex.title)}</h2>
+          ${dateLine ? `<p class="ex-dates">${esc(dateLine)}</p>` : ''}
+          ${ex.description ? `<p>${esc(ex.description)}</p>` : ''}
           ${actionHTML}
         </div>
       </div>`;

@@ -13,6 +13,47 @@ const API = '/api';
 
 
 // ================================================================
+// ESCAPING — call this on every value that came out of the database
+// ================================================================
+// Every list and detail view in this frontend is built by interpolating
+// into innerHTML. Without this, an artwork titled
+//   "><img src=x onerror=...>
+// runs as script for every visitor to the public gallery. The session
+// cookie is HttpOnly so it cannot be read, but injected script still runs
+// same-origin, and a same-origin fetch carries the cookie -- so it can act
+// as the admin. Escape at the point of rendering, never at fetch time:
+// the same values also go into textContent and into JS string literals,
+// where a pre-escaped value would show up as literal &amp;.
+
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+// Safe in both element text and quoted attribute values.
+function esc(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/[&<>"']/g, ch => ESC[ch]);
+}
+
+// For a URL landing in src= or href=. Escaping alone does not help there:
+// `javascript:alert(1)` contains nothing to escape. Anything that is not a
+// plain relative or http(s) URL is dropped.
+function escUrl(value) {
+  const s = String(value === null || value === undefined ? '' : value).trim();
+
+  // One of these URLs is also interpolated into an inline onclick handler,
+  // where the HTML parser decodes entities *before* the JS is parsed -- so
+  // esc()'s &#39; turns back into a quote and closes the string. Rejecting
+  // quotes outright is what makes escUrl safe in that position too; a real
+  // image path has none of these characters.
+  if (/["'`\<>()\s]/.test(s)) return '';
+
+  if (/^(https?:)?\/\//i.test(s) || /^\/[^/]/.test(s) || /^[\w.-]+\.(jpe?g|png|webp|gif|svg)$/i.test(s)) {
+    return esc(s);
+  }
+  return '';
+}
+
+
+// ================================================================
 // ARTWORK API CALLS
 // ================================================================
 
@@ -160,7 +201,7 @@ function showEmpty(selector, msg = 'No results found.') {
   if (el) el.innerHTML = `
     <div class="empty-state">
       <div class="icon">🖼️</div>
-      <p>${msg}</p>
+      <p>${esc(msg)}</p>
     </div>`;
 }
 
@@ -247,11 +288,11 @@ function setupNavSearch() {
     drop.innerHTML = data.slice(0, 8).map(art => `
       <a class="ns-result" href="artwork.html?id=${art.artwork_id}">
         <div class="ns-thumb">
-          ${art.primary_image ? `<img src="${art.primary_image}" alt="">` : '🖼'}
+          ${art.primary_image ? `<img src="${escUrl(art.primary_image)}" alt="">` : '🖼'}
         </div>
         <div class="ns-info">
-          <div class="ns-title">${art.title}</div>
-          <div class="ns-meta">${[art.artist_name, art.medium].filter(Boolean).join(' · ')}</div>
+          <div class="ns-title">${esc(art.title)}</div>
+          <div class="ns-meta">${esc([art.artist_name, art.medium].filter(Boolean).join(' · '))}</div>
         </div>
       </a>
     `).join('');

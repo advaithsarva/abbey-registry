@@ -40,7 +40,7 @@ async function loadArtwork(id) {
 
   } catch (err) {
     document.getElementById('artwork-content').innerHTML =
-      `<p style="padding:4rem;color:var(--rust)">${err.message}</p>`;
+      `<p style="padding:4rem;color:var(--rust)">${esc(err.message)}</p>`;
   }
 }
 
@@ -60,7 +60,7 @@ function renderArtwork(art) {
 
   // Build the main image or a large placeholder icon
   const mainImageHTML = mainImg
-    ? `<img id="main-img" src="${mainImg.image_url}" alt="${art.title}"
+    ? `<img id="main-img" src="${escUrl(mainImg.image_url)}" alt="${esc(art.title)}"
            style="width:100%;max-height:580px;object-fit:contain;transition:opacity .3s">`
     : `<span style="font-size:6rem;opacity:.15">🖼️</span>`;
 
@@ -69,8 +69,8 @@ function renderArtwork(art) {
   if (art.images && art.images.length > 1) {
     art.images.forEach(function(img) {
       thumbsHTML += `
-        <img src="${img.image_url}" alt="thumbnail"
-             onclick="switchImage('${img.image_url}')"
+        <img src="${escUrl(img.image_url)}" alt="thumbnail"
+             onclick="switchImage('${escUrl(img.image_url)}')"
              style="width:70px;height:70px;object-fit:cover;cursor:pointer;border:2px solid transparent;transition:.2s;opacity:.7"
              onmouseover="this.style.opacity='1';this.style.borderColor='var(--gold)'"
              onmouseout="this.style.opacity='.7';this.style.borderColor='transparent'">`;
@@ -85,12 +85,12 @@ function renderArtwork(art) {
   if (art.location && art.location[0]) {
     const loc = art.location[0];
     const statusPill = loc.status
-      ? `<span class="pill pill-green" style="margin-top:.4rem;display:inline-block">${loc.status}</span>`
+      ? `<span class="pill pill-green" style="margin-top:.4rem;display:inline-block">${esc(loc.status)}</span>`
       : '';
     locationHTML = `
       <div style="padding:1.2rem 1.5rem;background:var(--cream);border-left:3px solid var(--gold);margin-bottom:1.5rem">
         <div class="label" style="margin-bottom:.4rem">Location</div>
-        <p style="font-size:1rem">${loc.current_location || '—'}</p>
+        <p style="font-size:1rem">${esc(loc.current_location || '—')}</p>
         ${statusPill}
       </div>`;
   }
@@ -101,7 +101,7 @@ function renderArtwork(art) {
     conditionHTML = `
       <div style="padding:1.2rem 1.5rem;background:#f2f0ea;border-left:3px solid var(--sage)">
         <div class="label" style="color:var(--sage);margin-bottom:.4rem">Condition</div>
-        <p style="font-size:.95rem;color:var(--body-text)">${art.condition[0].condition_text}</p>
+        <p style="font-size:.95rem;color:var(--body-text)">${esc(art.condition[0].condition_text)}</p>
       </div>`;
   }
 
@@ -112,8 +112,8 @@ function renderArtwork(art) {
       <div style="background:var(--ink);padding:5rem 2rem">
         <div class="container" style="max-width:740px">
           <div class="label" style="margin-bottom:1rem">About the Artist</div>
-          <h2 style="font-family:var(--font-display);font-size:1.8rem;font-weight:400;color:var(--parchment);margin-bottom:1.5rem">${art.artist_name}</h2>
-          <p style="color:rgba(247,242,234,.6);line-height:1.9">${art.artist_bio}</p>
+          <h2 style="font-family:var(--font-display);font-size:1.8rem;font-weight:400;color:var(--parchment);margin-bottom:1.5rem">${esc(art.artist_name)}</h2>
+          <p style="color:rgba(247,242,234,.6);line-height:1.9">${esc(art.artist_bio)}</p>
         </div>
       </div>`;
   }
@@ -132,9 +132,9 @@ function renderArtwork(art) {
 
       <!-- Right column: title, artist, metadata, description -->
       <div style="animation:fadeUp .7s .2s both">
-        <div class="label">${art.accession_number}</div>
-        <h1 style="font-family:var(--font-display);font-size:2.4rem;font-weight:400;line-height:1.15;margin:.5rem 0 .3rem">${art.title}</h1>
-        <p style="color:var(--gold);font-family:var(--font-ui);margin-bottom:2rem">${art.artist_name || 'Unknown Artist'}</p>
+        <div class="label">${esc(art.accession_number)}</div>
+        <h1 style="font-family:var(--font-display);font-size:2.4rem;font-weight:400;line-height:1.15;margin:.5rem 0 .3rem">${esc(art.title)}</h1>
+        <p style="color:var(--gold);font-family:var(--font-ui);margin-bottom:2rem">${esc(art.artist_name || 'Unknown Artist')}</p>
         <div class="divider"></div>
 
         <dl style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 2rem;margin:2rem 0">
@@ -144,7 +144,7 @@ function renderArtwork(art) {
           ${row('Artist From', art.artist_location)}
         </dl>
 
-        ${art.description ? `<p style="color:var(--body-text);line-height:1.9;margin-bottom:1.8rem">${art.description}</p>` : ''}
+        ${art.description ? `<p style="color:var(--body-text);line-height:1.9;margin-bottom:1.8rem">${esc(art.description)}</p>` : ''}
 
         ${locationHTML}
         ${conditionHTML}
@@ -183,6 +183,6 @@ function row(label, val) {
   if (!val) return '';
   return `<div>
     <dt style="font-family:var(--font-ui);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem">${label}</dt>
-    <dd style="font-size:1rem">${val}</dd>
+    <dd style="font-size:1rem">${esc(val)}</dd>
   </div>`;
 }

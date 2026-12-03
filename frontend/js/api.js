@@ -227,8 +227,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const links  = document.querySelector('.nav-links');
   if (burger && links) {
     burger.addEventListener('click', () => {
-      links.classList.toggle('open');
-      burger.classList.toggle('open');
+      const open = links.classList.toggle('open');
+      burger.classList.toggle('open', open);
+      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   }
 

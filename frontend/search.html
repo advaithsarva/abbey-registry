@@ -87,7 +87,7 @@
 <body>
 <nav class="navbar">
   <a href="index.html" class="nav-logo">Saint Martin's Abbey<span>Arts</span></a>
-  <ul class="nav-links">
+  <ul class="nav-links" id="nav-links">
     <li><a href="index.html"       data-page="index.html">Home</a></li>
     <li><a href="gallery.html"     data-page="gallery.html">Gallery</a></li>
     <li><a href="artists.html"     data-page="artists.html">Artists</a></li>
@@ -99,10 +99,11 @@
     <button class="nav-search-toggle" id="nav-search-toggle" aria-label="Search artworks">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     </button>
+    <label class="sr-only" for="nav-search-input">Search artworks</label>
     <input class="nav-search-input" id="nav-search-input" type="text" placeholder="Search artworks…" autocomplete="off">
     <div class="nav-search-dropdown" id="nav-search-dropdown"></div>
   </div>
-  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+  <button class="hamburger" id="hamburger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
 </nav>
 
 <div class="search-hero">
@@ -114,7 +115,8 @@
     Type naturally. Our engine scores artworks by how well they match your words — title, artist, medium, and description.
   </p>
   <div class="big-search">
-    <input id="search-input" type="text" placeholder="e.g. evening prayer, oil painting, forest at night…">
+    <label class="sr-only" for="search-input">Describe the artwork you are looking for</label>
+    <input id="search-input" type="search" placeholder="e.g. evening prayer, oil painting, forest at night…">
     <button id="search-btn">Search</button>
   </div>
   <div class="chips">

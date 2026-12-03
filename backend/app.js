@@ -40,6 +40,12 @@ app.use(attachAuth);
 const UPLOAD_DIR = path.join(__dirname, '../uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 app.use('/uploads', express.static(UPLOAD_DIR));
+// The seed data points every sample artwork at /uploads/placeholder.jpg, but
+// uploads/ is gitignored, so that file never exists and every card 404'd.
+// When no real file has been uploaded under that name, serve the bundled
+// placeholder artwork instead (an uploaded file still wins: static runs first).
+app.get('/uploads/placeholder.jpg', (req, res) =>
+  res.type('image/svg+xml').sendFile(path.join(__dirname, '../frontend/img/artwork-placeholder.svg')));
 
 // ---- Serve the entire frontend folder ----
 // e.g.  /gallery.html  → serves frontend/gallery.html

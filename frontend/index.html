@@ -12,7 +12,7 @@
 
 <nav class="navbar">
   <a href="index.html" class="nav-logo">Saint Martin's Abbey<span>Arts</span></a>
-  <ul class="nav-links">
+  <ul class="nav-links" id="nav-links">
     <li><a href="index.html"       data-page="index.html" class="active">Home</a></li>
     <li><a href="gallery.html"     data-page="gallery.html">Gallery</a></li>
     <li><a href="artists.html"     data-page="artists.html">Artists</a></li>
@@ -23,11 +23,12 @@
     <button class="nav-search-toggle" id="nav-search-toggle" aria-label="Search artworks">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     </button>
+    <label class="sr-only" for="nav-search-input">Search artworks</label>
     <input class="nav-search-input" id="nav-search-input" type="text" placeholder="Search artworks…" autocomplete="off">
     <div class="nav-search-dropdown" id="nav-search-dropdown"></div>
   </div>
   <a href="login.html" class="nav-login-btn">Login</a>
-  <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  <button class="hamburger" id="hamburger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
 </nav>
 
 <section class="home-hero">
@@ -48,7 +49,7 @@
 
 <section class="section">
   <div class="container">
-    <div style="display:grid;grid-template-columns:1fr 420px;gap:3.5rem;align-items:center">
+    <div class="home-split" style="display:grid;grid-template-columns:1fr 420px;gap:3.5rem;align-items:center">
       <div>
         <p class="label">Our Mission</p>
         <h2 class="section-title">A Benedictine Tradition of Beauty</h2>
@@ -60,7 +61,7 @@
       <div style="border-radius:4px;overflow:hidden;aspect-ratio:4/3;background:var(--surface2);display:flex;align-items:center;justify-content:center;border:1px solid var(--border)">
         <div style="text-align:center;color:var(--muted);padding:2rem">
           <div style="font-size:3.5rem;margin-bottom:.75rem;opacity:.35">⛪</div>
-          <p style="font-family:var(--font-ui);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;opacity:.5">Saint Martin's Abbey · Lacey, WA</p>
+          <p style="font-family:var(--font-ui);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase">Saint Martin's Abbey · Lacey, WA</p>
         </div>
       </div>
     </div>
@@ -73,7 +74,7 @@
     <p class="label text-center">The Benedictine Way</p>
     <h2 class="section-title text-center">Six Values That Shape Our Work</h2>
     <div class="divider center"></div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2.5rem">
+    <div class="home-values" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2.5rem">
       <div style="padding:1.8rem;background:white;border-bottom:2px solid var(--accent)">
         <div style="font-size:1.6rem;margin-bottom:.7rem">🤝</div>
         <h3 style="font-family:var(--font-head);font-size:1rem;font-weight:600;margin-bottom:.4rem">Community</h3>

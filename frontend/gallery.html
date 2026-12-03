@@ -13,7 +13,7 @@
 <!-- NAVBAR -->
 <nav class="navbar">
   <a href="index.html" class="nav-logo">Saint Martin's Abbey<span>Arts</span></a>
-  <ul class="nav-links">
+  <ul class="nav-links" id="nav-links">
     <li><a href="index.html"       data-page="index.html">Home</a></li>
     <li><a href="gallery.html"     data-page="gallery.html" class="active">Gallery</a></li>
     <li><a href="artists.html"     data-page="artists.html">Artists</a></li>
@@ -24,11 +24,12 @@
     <button class="nav-search-toggle" id="nav-search-toggle" aria-label="Search artworks">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     </button>
+    <label class="sr-only" for="nav-search-input">Search artworks</label>
     <input class="nav-search-input" id="nav-search-input" type="text" placeholder="Search artworks…" autocomplete="off">
     <div class="nav-search-dropdown" id="nav-search-dropdown"></div>
   </div>
   <a href="login.html" class="nav-login-btn">Login</a>
-  <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  <button class="hamburger" id="hamburger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
 </nav>
 
 <!-- PAGE HEADER -->
@@ -38,7 +39,8 @@
   <p>Browse all published artworks. Click any piece to view full details.</p>
   <!-- Search bar specific to the gallery -->
   <div class="gallery-search-bar">
-    <input id="gallery-search" type="text" placeholder="Search by title, artist, medium…">
+    <label class="sr-only" for="gallery-search">Search the collection</label>
+    <input id="gallery-search" type="search" placeholder="Search by title, artist, medium…">
     <button id="search-btn" class="btn btn-primary">Search</button>
   </div>
 </div>
